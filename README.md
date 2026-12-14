@@ -1,1 +1,0 @@
-# ahmadsolehudin.github.io
