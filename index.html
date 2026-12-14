@@ -359,14 +359,24 @@
         </div>
 
         <!-- Editor Rangkaian Acara (Rundown) -->
-        <div class="bg-ivory/80 p-4 rounded-2xl border border-gold/30">
-          <div class="flex items-center justify-between mb-3">
-            <h4 class="font-bold text-emeraldDark text-sm">Susunan / Rangkaian Acara</h4>
-            <button type="button" onclick="addRundownRow()" class="px-3 py-1.5 rounded-lg bg-emeraldDark text-goldLight font-bold hover:bg-emeraldDeep">
-              <i class="fa-solid fa-plus mr-1"></i> Tambah Agenda
-            </button>
+        <div class="bg-ivory/80 p-4 rounded-2xl border border-gold/30 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-emeraldDark text-sm">Susunan / Rangkaian Acara</h4>
+              <p class="text-[11px] text-inkMuted">Atur hari &amp; tanggal, jam, judul, serta deskripsi tiap agenda, lalu klik tombol tambah untuk menambah baris baru.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="addRundownRow()" class="px-3.5 py-1.5 rounded-lg bg-emeraldDark text-goldLight font-bold hover:bg-emeraldDeep">
+                <i class="fa-solid fa-plus mr-1"></i> Tambah Menu / Agenda
+              </button>
+            </div>
           </div>
           <div id="admin-rundown-list" class="space-y-2.5"></div>
+          <div class="pt-1 flex justify-end">
+            <button type="button" onclick="addRundownRow()" class="px-3.5 py-1.5 rounded-lg bg-ivoryWarm border border-gold/45 text-emeraldDark font-bold hover:bg-gold/20">
+              <i class="fa-solid fa-circle-plus mr-1"></i> Tambah Agenda Lagi
+            </button>
+          </div>
         </div>
       </div>
 
@@ -904,10 +914,10 @@
     };
 
     const defaultRundown = [
-      { waktu: "08.00 – 08.30 WIB", judul: "Registrasi & Pembukaan", deskripsi: "Pembacaan ayat suci Al-Qur'an, shalawat, dan menyanyikan lagu Indonesia Raya." },
-      { waktu: "08.30 – 09.30 WIB", judul: "Sambutan & Tausiyah", deskripsi: "Sambutan Pimpinan Pondok Pesantren dan Tausiyah Keutamaan Ahlul Qur'an." },
-      { waktu: "09.30 – 11.00 WIB", judul: "Uji Publik & Prosesi Wisuda", deskripsi: "Sambung ayat interaktif bersama tamu undangan serta pengalungan medali dan syahadah." },
-      { waktu: "11.00 – 12.00 WIB", judul: "Sungkeman, Doa Khotmil Qur'an & Foto Bersama", deskripsi: "Penyematan mahkota kemuliaan kepada orang tua, doa penutup, dan ramah tamah." }
+      { tanggal: "Ahad, 27 Desember 2026", waktu: "08.00 – 08.30 WIB", judul: "Registrasi & Pembukaan", deskripsi: "Pembacaan ayat suci Al-Qur'an, shalawat, dan menyanyikan lagu Indonesia Raya." },
+      { tanggal: "Ahad, 27 Desember 2026", waktu: "08.30 – 09.30 WIB", judul: "Sambutan & Tausiyah", deskripsi: "Sambutan Pimpinan Pondok Pesantren dan Tausiyah Keutamaan Ahlul Qur'an." },
+      { tanggal: "Ahad, 27 Desember 2026", waktu: "09.30 – 11.00 WIB", judul: "Uji Publik & Prosesi Wisuda", deskripsi: "Sambung ayat interaktif bersama tamu undangan serta pengalungan medali dan syahadah." },
+      { tanggal: "Ahad, 27 Desember 2026", waktu: "11.00 – 12.00 WIB", judul: "Sungkeman, Doa Khotmil Qur'an & Foto Bersama", deskripsi: "Penyematan mahkota kemuliaan kepada orang tua, doa penutup, dan ramah tamah." }
     ];
 
     const defaultGallery = [
@@ -1077,9 +1087,15 @@
       }
       container.innerHTML = rundownData.map((item, idx) => {
         const borderClass = idx < rundownData.length - 1 ? 'pb-4 border-b border-gold/20' : '';
+        const tanggalBadge = item.tanggal
+          ? `<p class="text-[11px] font-semibold text-goldDark/90 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(item.tanggal)}</p>`
+          : '';
         return `
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 ${borderClass}">
-            <span class="text-sm font-bold text-goldDark w-36 shrink-0">${escapeHtml(item.waktu)}</span>
+          <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6 ${borderClass}">
+            <div class="w-40 shrink-0">
+              <span class="text-sm font-bold text-goldDark block">${escapeHtml(item.waktu)}</span>
+              ${tanggalBadge}
+            </div>
             <div>
               <h5 class="font-semibold text-emeraldDark">${escapeHtml(item.judul)}</h5>
               <p class="text-xs text-inkMuted">${escapeHtml(item.deskripsi)}</p>
@@ -1146,12 +1162,14 @@
 
     function renderAdminRundownEditor() {
       const list = document.getElementById('admin-rundown-list');
+      const defaultDate = eventConfig.dateText || "Ahad, 27 Desember 2026";
       list.innerHTML = rundownData.map((r, i) => `
-        <div class="grid sm:grid-cols-12 gap-2 bg-white p-2.5 rounded-xl border border-gold/25 items-center">
-          <input type="text" value="${escapeHtml(r.waktu)}" onchange="rundownData[${i}].waktu = this.value" placeholder="Jam" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
-          <input type="text" value="${escapeHtml(r.judul)}" onchange="rundownData[${i}].judul = this.value" placeholder="Nama Agenda" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
-          <input type="text" value="${escapeHtml(r.deskripsi)}" onchange="rundownData[${i}].deskripsi = this.value" placeholder="Keterangan" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
-          <button type="button" onclick="removeRundownRow(${i})" class="sm:col-span-1 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-bold">
+        <div class="grid sm:grid-cols-12 gap-2 bg-white p-3 rounded-xl border border-gold/25 items-center">
+          <input type="text" value="${escapeHtml(r.tanggal || defaultDate)}" onchange="rundownData[${i}].tanggal = this.value" placeholder="Hari & Tanggal (cth: Ahad, 27 Des 2026)" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+          <input type="text" value="${escapeHtml(r.waktu)}" onchange="rundownData[${i}].waktu = this.value" placeholder="Jam (cth: 08.00 – 09.00 WIB)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+          <input type="text" value="${escapeHtml(r.judul)}" onchange="rundownData[${i}].judul = this.value" placeholder="Nama Agenda / Menu" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+          <input type="text" value="${escapeHtml(r.deskripsi)}" onchange="rundownData[${i}].deskripsi = this.value" placeholder="Keterangan" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+          <button type="button" onclick="removeRundownRow(${i})" class="sm:col-span-1 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-bold" title="Hapus agenda">
             <i class="fa-solid fa-trash"></i>
           </button>
         </div>
@@ -1160,7 +1178,14 @@
 
     function addRundownRow() {
       if (!isAdmin) return;
-      rundownData.push({ waktu: "12.00 – 12.30 WIB", judul: "Agenda Baru", deskripsi: "Keterangan rangkaian acara." });
+      const prevRow = rundownData[rundownData.length - 1];
+      const defaultTanggal = (prevRow && prevRow.tanggal) || eventConfig.dateText || "Ahad, 27 Desember 2026";
+      rundownData.push({
+        tanggal: defaultTanggal,
+        waktu: "12.00 – 12.30 WIB",
+        judul: "Agenda Baru",
+        deskripsi: "Keterangan rangkaian acara."
+      });
       renderAdminRundownEditor();
     }
 
