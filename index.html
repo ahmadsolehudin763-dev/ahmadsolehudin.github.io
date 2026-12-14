@@ -685,7 +685,12 @@
     const DEFAULT_GAS_URL = "PASTE_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI";
     const DEFAULT_MUSIC_URL = "https://cdn.pixabay.com/download/audio/2022/11/22/audio_febc508520.mp3?filename=islamic-ramadan-background-126776.mp3";
 
-    let isAdmin = sessionStorage.getItem('wisuda46_is_admin') === 'true';
+    let isAdmin = false;
+    try {
+      isAdmin = sessionStorage.getItem('wisuda46_is_admin') === 'true';
+    } catch (e) {
+      isAdmin = false;
+    }
 
     const urlParams = new URLSearchParams(window.location.search);
     const guestParam = urlParams.get('to');
@@ -710,7 +715,9 @@
         adminElements.forEach(el => el.classList.remove('hidden'));
         adminBanner.classList.remove('hidden');
         const cover = document.getElementById('cover-modal');
-        if (cover) cover.classList.add('hidden');
+        if (cover) {
+          cover.classList.add('hidden', 'opacity-0', 'pointer-events-none');
+        }
         loadAdminEditorFields();
         renderAdminLists();
       } else {
@@ -720,11 +727,21 @@
     }
 
     function openAdminLogin() {
-      if (isAdmin) return;
+      if (isAdmin) {
+        applyRolePermissions();
+        return;
+      }
+      // Tutup sampul pembuka agar form login admin terlihat jelas & bisa diketik
+      const cover = document.getElementById('cover-modal');
+      if (cover) {
+        cover.classList.add('hidden', 'opacity-0', 'pointer-events-none');
+      }
       const modal = document.getElementById('admin-login-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      document.getElementById('admin-pin-input').focus();
+      const pinInput = document.getElementById('admin-pin-input');
+      pinInput.value = '';
+      setTimeout(() => pinInput.focus(), 50);
     }
 
     function closeAdminLogin() {
@@ -739,7 +756,9 @@
       const inputPin = document.getElementById('admin-pin-input').value.trim();
       if (inputPin === ADMIN_PIN) {
         isAdmin = true;
-        sessionStorage.setItem('wisuda46_is_admin', 'true');
+        try {
+          sessionStorage.setItem('wisuda46_is_admin', 'true');
+        } catch (err) {}
         closeAdminLogin();
         applyRolePermissions();
       } else {
@@ -749,14 +768,14 @@
 
     function logoutAdmin() {
       isAdmin = false;
-      sessionStorage.removeItem('wisuda46_is_admin');
-      const cleanUrl = window.location.origin + window.location.pathname + (guestParam ? `?to=${encodeURIComponent(guestParam)}` : '');
-      window.history.replaceState({}, document.title, cleanUrl);
+      try {
+        sessionStorage.removeItem('wisuda46_is_admin');
+      } catch (err) {}
+      try {
+        const cleanUrl = window.location.origin + window.location.pathname + (guestParam ? `?to=${encodeURIComponent(guestParam)}` : '');
+        window.history.replaceState({}, document.title, cleanUrl);
+      } catch (err) {}
       applyRolePermissions();
-    }
-
-    if (adminParam === '1' && !isAdmin) {
-      openAdminLogin();
     }
 
     // =========================================================================
@@ -1551,6 +1570,10 @@ Jazakumullahu Khairan Katsiran.`;
     renderWisudawanCards();
     fetchWishesFromSheets();
     applyRolePermissions();
+
+    if (adminParam === '1' && !isAdmin) {
+      openAdminLogin();
+    }
   </script>
 </body>
 </html>
