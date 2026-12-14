@@ -570,7 +570,7 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 sm:px-6 sm:py-4 shadow-card border border-gold/25 mb-8 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+      <div id="wisudawan-toolbar" class="bg-white rounded-2xl p-4 sm:px-6 sm:py-4 shadow-card border border-gold/25 mb-8 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-2.5">
           <button id="filter-btn-semua" onclick="setWisudawanFilter('semua')" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emeraldDark text-white transition-colors">
             Semua (<span id="count-semua">0</span>)
@@ -583,7 +583,7 @@
           </button>
         </div>
 
-        <div class="admin-only hidden flex flex-wrap items-center justify-center gap-2.5">
+        <div id="wisudawan-admin-actions" class="hidden flex-wrap items-center justify-center gap-2.5">
           <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emeraldDark text-white text-xs font-bold hover:bg-emeraldDeep transition-colors">
             <i class="fa-solid fa-file-excel text-goldLight"></i>
             <span>Import Excel</span>
@@ -599,7 +599,7 @@
           </button>
         </div>
 
-        <div class="relative w-full lg:w-72">
+        <div class="relative w-full md:w-72">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-inkMuted text-xs"></i>
           <input type="text" id="search-wisudawan" oninput="renderWisudawanCards()" placeholder="Cari nama atau asal daerah..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gold/35 bg-ivory/70 text-xs text-ink placeholder:text-inkMuted/75 focus:border-emeraldDark focus:bg-white focus:outline-none">
         </div>
@@ -787,9 +787,20 @@
       const adminElements = document.querySelectorAll('.admin-only');
       const adminBanner = document.getElementById('admin-banner');
 
+      const toolbar = document.getElementById('wisudawan-toolbar');
+      const adminActions = document.getElementById('wisudawan-admin-actions');
+
       if (isAdmin) {
         adminElements.forEach(el => el.classList.remove('hidden'));
         adminBanner.classList.remove('hidden');
+        if (toolbar) {
+          toolbar.classList.remove('md:justify-between');
+          toolbar.classList.add('lg:justify-between');
+        }
+        if (adminActions) {
+          adminActions.classList.remove('hidden');
+          adminActions.classList.add('flex');
+        }
         const cover = document.getElementById('cover-modal');
         if (cover) {
           cover.classList.add('hidden', 'opacity-0', 'pointer-events-none');
@@ -799,6 +810,14 @@
       } else {
         adminElements.forEach(el => el.classList.add('hidden'));
         adminBanner.classList.add('hidden');
+        if (toolbar) {
+          toolbar.classList.remove('lg:justify-between');
+          toolbar.classList.add('md:justify-between');
+        }
+        if (adminActions) {
+          adminActions.classList.remove('flex');
+          adminActions.classList.add('hidden');
+        }
       }
     }
 
