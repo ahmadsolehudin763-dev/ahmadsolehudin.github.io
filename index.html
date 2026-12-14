@@ -222,6 +222,13 @@
           <p class="text-xs text-inkMuted mt-0.5">Semua perubahan langsung tersimpan di browser &amp; otomatis tampil pada undangan tamu.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportFullBackupJson()" class="bg-ivoryWarm text-emeraldDark border border-gold/45 text-xs font-bold px-3.5 py-2.5 rounded-xl hover:bg-gold/20 transition-colors" title="Unduh cadangan seluruh data, foto, logo & wisudawan">
+            <i class="fa-solid fa-download mr-1"></i> Backup Data
+          </button>
+          <label class="cursor-pointer bg-ivoryWarm text-emeraldDark border border-gold/45 text-xs font-bold px-3.5 py-2.5 rounded-xl hover:bg-gold/20 transition-colors" title="Pulihkan data dari file backup JSON">
+            <i class="fa-solid fa-upload mr-1"></i> Pulihkan Backup
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importFullBackupJson(event)">
+          </label>
           <button onclick="resetAllInvitationData()" class="bg-ivoryWarm text-red-700 border border-red-200 text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-red-50 transition-colors">
             <i class="fa-solid fa-rotate-left mr-1"></i> Reset Default
           </button>
@@ -355,6 +362,14 @@
           <div>
             <label class="block font-semibold text-emeraldDark mb-1">Link Google Maps</label>
             <input type="url" id="edit-maps-url" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory">
+          </div>
+          <div>
+            <label class="block font-semibold text-emeraldDark mb-1">Link Live YouTube</label>
+            <input type="url" id="edit-youtube-live-url" placeholder="https://youtube.com/live/... atau https://youtu.be/..." class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory">
+          </div>
+          <div>
+            <label class="block font-semibold text-emeraldDark mb-1">Link Instagram (IG)</label>
+            <input type="url" id="edit-instagram-url" placeholder="https://www.instagram.com/username/" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory">
           </div>
         </div>
 
@@ -755,6 +770,18 @@
     <p class="text-sm max-w-md mx-auto mb-6">
       Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir untuk memberikan doa restu.
     </p>
+    <div id="view-social-links" class="flex flex-wrap items-center justify-center gap-3 mb-5">
+      <a id="view-youtube-live-url" href="#" target="_blank" rel="noopener"
+         class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-600/90 hover:bg-red-600 text-white text-xs font-semibold shadow transition-colors">
+        <i class="fa-brands fa-youtube text-sm"></i>
+        <span>Live Streaming YouTube</span>
+      </a>
+      <a id="view-instagram-url" href="#" target="_blank" rel="noopener"
+         class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emeraldDeep/90 hover:bg-emeraldDeep border border-gold/50 text-goldLight text-xs font-semibold shadow transition-colors">
+        <i class="fa-brands fa-instagram text-sm"></i>
+        <span>Instagram</span>
+      </a>
+    </div>
     <div class="flex items-center justify-center gap-2 text-xs text-goldLight/80">
       <span>© 2026 Panitia Wisuda Akbar <span id="view-footer-org">Pondok Pesantren Miftahul Huda</span></span>
       <button onclick="openAdminLogin()" title="Akses Panitia" class="opacity-40 hover:opacity-100 transition-opacity ml-1">
@@ -884,6 +911,185 @@
     }
 
     // =========================================================================
+    // 1B. PENYIMPANAN PERMANEN MEDIA (INDEXEDDB + KOMPRESI GAMBAR BASE64)
+    // =========================================================================
+    const MEDIA_DB_NAME = "Wisuda46MediaDB";
+    const MEDIA_STORE_NAME = "mediaStore";
+
+    function openMediaDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error("IndexedDB tidak didukung"));
+          return;
+        }
+        const request = indexedDB.open(MEDIA_DB_NAME, 1);
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(MEDIA_STORE_NAME)) {
+            db.createObjectStore(MEDIA_STORE_NAME);
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function saveToMediaDB(key, value) {
+      try {
+        const db = await openMediaDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(MEDIA_STORE_NAME, "readwrite");
+          tx.objectStore(MEDIA_STORE_NAME).put(value, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        console.warn("Fallback ke localStorage:", err);
+        return false;
+      }
+    }
+
+    async function loadFromMediaDB(key) {
+      try {
+        const db = await openMediaDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(MEDIA_STORE_NAME, "readonly");
+          const req = tx.objectStore(MEDIA_STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function fileToCompressedDataURL(file, maxWidth = 1200, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        if (!file.type.startsWith("image/")) {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => resolve(e.target.result);
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const outputType = file.type === "image/png" ? "image/png" : "image/jpeg";
+            resolve(canvas.toDataURL(outputType, quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function safeReadLocalJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed ?? fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    async function persistAllInvitationState() {
+      await saveToMediaDB("wisuda46_event_config", eventConfig);
+      await saveToMediaDB("wisuda46_rundown", rundownData);
+      await saveToMediaDB("wisuda46_gallery", galleryData);
+      await saveToMediaDB("wisuda46_logo_gallery", logoGalleryData);
+      await saveToMediaDB("wisuda46_wisudawan", dataWisudawan);
+      await saveToMediaDB("wisuda46_wishes", wishesData);
+
+      const pairs = [
+        ['wisuda46_event_config', eventConfig],
+        ['wisuda46_rundown', rundownData],
+        ['wisuda46_gallery', galleryData],
+        ['wisuda46_logo_gallery', logoGalleryData],
+        ['wisuda46_wisudawan', dataWisudawan],
+        ['wisuda46_wishes', wishesData]
+      ];
+      for (const [k, val] of pairs) {
+        try {
+          localStorage.setItem(k, JSON.stringify(val));
+        } catch (e) {}
+      }
+    }
+
+    const persistGalleryAndLogos = persistAllInvitationState;
+
+    async function hydratePersistedMedia() {
+      const [
+        savedConfig,
+        savedRundown,
+        savedGallery,
+        savedLogos,
+        savedWisudawan,
+        savedWishes
+      ] = await Promise.all([
+        loadFromMediaDB("wisuda46_event_config"),
+        loadFromMediaDB("wisuda46_rundown"),
+        loadFromMediaDB("wisuda46_gallery"),
+        loadFromMediaDB("wisuda46_logo_gallery"),
+        loadFromMediaDB("wisuda46_wisudawan"),
+        loadFromMediaDB("wisuda46_wishes")
+      ]);
+
+      let updated = false;
+      if (savedConfig && typeof savedConfig === "object") {
+        eventConfig = { ...eventConfig, ...savedConfig };
+        updated = true;
+      }
+      if (Array.isArray(savedRundown)) {
+        rundownData = savedRundown;
+        updated = true;
+      }
+      if (Array.isArray(savedGallery)) {
+        galleryData = savedGallery;
+        updated = true;
+      }
+      if (Array.isArray(savedLogos)) {
+        logoGalleryData = savedLogos;
+        updated = true;
+      }
+      if (Array.isArray(savedWisudawan)) {
+        dataWisudawan = savedWisudawan;
+        updated = true;
+      }
+      if (Array.isArray(savedWishes)) {
+        wishesData = savedWishes;
+        updated = true;
+      }
+
+      if (updated) {
+        renderAllInvitationViews();
+        renderWisudawanCards();
+        renderWishes();
+        if (isAdmin) {
+          loadAdminEditorFields();
+          renderAdminLists();
+        }
+      }
+    }
+
+    // =========================================================================
     // 2. DATA UNDANGAN TERPUSAT (BISA DIEDIT SEMUA DI PANEL ADMIN)
     // =========================================================================
     const defaultLogos = [
@@ -910,7 +1116,9 @@
       dresscode: "Busana Muslim / Muslimah Sopan (Nuansa Putih / Hijau Emerald).",
       venueName: "Aula Utama Pondok Pesantren Miftahul Huda",
       venueAddress: "Jl. Raya Wonosobo – Kertek, Kabupaten Wonosobo, Jawa Tengah",
-      mapsUrl: "https://maps.google.com/?q=Wonosobo+Jawa+Tengah"
+      mapsUrl: "https://maps.google.com/?q=Wonosobo+Jawa+Tengah",
+      youtubeLiveUrl: "",
+      instagramUrl: ""
     };
 
     const defaultRundown = [
@@ -926,10 +1134,94 @@
       { type: "image", src: "https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=800&q=80", caption: "Qiyamullail & Doa Bersama" }
     ];
 
-    let eventConfig = { ...defaultEventConfig, ...(JSON.parse(localStorage.getItem('wisuda46_event_config')) || {}) };
-    let rundownData = JSON.parse(localStorage.getItem('wisuda46_rundown')) || defaultRundown;
-    let galleryData = JSON.parse(localStorage.getItem('wisuda46_gallery')) || defaultGallery;
-    let logoGalleryData = JSON.parse(localStorage.getItem('wisuda46_logo_gallery')) || defaultLogos;
+    let eventConfig = { ...defaultEventConfig, ...(safeReadLocalJSON('wisuda46_event_config', {}) || {}) };
+    let rundownData = safeReadLocalJSON('wisuda46_rundown', defaultRundown);
+    let galleryData = safeReadLocalJSON('wisuda46_gallery', defaultGallery);
+    let logoGalleryData = safeReadLocalJSON('wisuda46_logo_gallery', defaultLogos);
+
+    function bindAutoSaveConfigInputs() {
+      const fieldMap = {
+        'edit-org-name': 'orgName',
+        'edit-cover-title': 'coverTitle',
+        'edit-hero-badge': 'heroBadge',
+        'edit-hero-title': 'heroTitle',
+        'edit-hero-subtitle': 'heroSubtitle',
+        'edit-hero-arabic': 'heroArabic',
+        'edit-hero-quote': 'heroQuote',
+        'edit-countdown-target': 'countdownTarget',
+        'edit-gas-url': 'gasUrl',
+        'edit-date-text': 'dateText',
+        'edit-time-text': 'timeText',
+        'edit-dresscode': 'dresscode',
+        'edit-venue-name': 'venueName',
+        'edit-venue-address': 'venueAddress',
+        'edit-maps-url': 'mapsUrl',
+        'edit-youtube-live-url': 'youtubeLiveUrl',
+        'edit-instagram-url': 'instagramUrl'
+      };
+      Object.entries(fieldMap).forEach(([elId, configKey]) => {
+        const el = document.getElementById(elId);
+        if (!el || el.dataset.autosaveBound) return;
+        el.dataset.autosaveBound = 'true';
+        el.addEventListener('input', () => {
+          if (!isAdmin) return;
+          eventConfig[configKey] = el.value;
+          renderAllInvitationViews();
+          persistAllInvitationState();
+        });
+      });
+    }
+
+    function exportFullBackupJson() {
+      if (!isAdmin) return;
+      const backupPayload = {
+        version: "wisuda46-v1",
+        exportedAt: new Date().toISOString(),
+        eventConfig,
+        rundownData,
+        galleryData,
+        logoGalleryData,
+        dataWisudawan,
+        wishesData
+      };
+      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "backup-data-undangan-wisuda46.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function importFullBackupJson(event) {
+      if (!isAdmin) return;
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (parsed.eventConfig) eventConfig = { ...defaultEventConfig, ...parsed.eventConfig };
+        if (Array.isArray(parsed.rundownData)) rundownData = parsed.rundownData;
+        if (Array.isArray(parsed.galleryData)) galleryData = parsed.galleryData;
+        if (Array.isArray(parsed.logoGalleryData)) logoGalleryData = parsed.logoGalleryData;
+        if (Array.isArray(parsed.dataWisudawan)) dataWisudawan = parsed.dataWisudawan;
+        if (Array.isArray(parsed.wishesData)) wishesData = parsed.wishesData;
+
+        await persistAllInvitationState();
+        loadAdminEditorFields();
+        renderAllInvitationViews();
+        renderWisudawanCards();
+        renderWishes();
+        renderAdminLists();
+
+        const statusEl = document.getElementById('admin-save-status');
+        statusEl.textContent = "Backup JSON berhasil dipulihkan dan disimpan permanen!";
+        statusEl.classList.remove('hidden');
+        setTimeout(() => statusEl.classList.add('hidden'), 4000);
+      } catch (err) {
+        alert("File backup JSON tidak valid.");
+      }
+    }
 
     function switchAdminTab(tabName) {
       const tabs = ['utama', 'acara', 'media', 'peserta'];
@@ -959,16 +1251,22 @@
       if (!infoEl) return;
       if (!url) {
         infoEl.textContent = "Belum ada musik yang dipilih.";
+      } else if (url.startsWith("data:")) {
+        infoEl.textContent = `Musik aktif: ${eventConfig.musicName || 'File audio unggahan'} (tersimpan permanen).`;
       } else if (url.startsWith("blob:")) {
-        infoEl.textContent = "Musik aktif: File audio unggahan dari perangkat (tersimpan selama sesi browser ini).";
+        infoEl.textContent = "Musik aktif: File audio unggahan.";
       } else {
         infoEl.textContent = `Musik aktif: ${url}`;
       }
     }
 
-    function applyMusicSource(url) {
+    async function applyMusicSource(url, customName = "") {
       const cleanUrl = (url || '').trim();
+      if (cleanUrl.startsWith('[Musik Unggahan')) return;
       eventConfig.musicUrl = cleanUrl || DEFAULT_MUSIC_URL;
+      if (customName) eventConfig.musicName = customName;
+      else if (!cleanUrl.startsWith('data:')) eventConfig.musicName = "";
+
       const audioEl = document.getElementById('bg-music');
       const sourceEl = audioEl?.querySelector('source');
       if (audioEl && sourceEl && sourceEl.src !== eventConfig.musicUrl) {
@@ -981,25 +1279,24 @@
       }
       syncMusicPresetSelect(eventConfig.musicUrl);
       updateMusicInfoText(eventConfig.musicUrl);
+      await persistAllInvitationState();
     }
 
-    function selectMusicPreset(presetUrl) {
+    async function selectMusicPreset(presetUrl) {
       if (!isAdmin || !presetUrl) return;
       const inputEl = document.getElementById('edit-music-url');
       if (inputEl) inputEl.value = presetUrl;
-      applyMusicSource(presetUrl);
+      await applyMusicSource(presetUrl);
     }
 
-    function handleMusicUpload(event) {
+    async function handleMusicUpload(event) {
       if (!isAdmin) return;
       const file = event.target.files?.[0];
       if (!file) return;
-      const blobUrl = URL.createObjectURL(file);
+      const dataUrl = await fileToCompressedDataURL(file);
       const inputEl = document.getElementById('edit-music-url');
-      if (inputEl) inputEl.value = blobUrl;
-      applyMusicSource(blobUrl);
-      const infoEl = document.getElementById('admin-music-info');
-      if (infoEl) infoEl.textContent = `Musik aktif: ${file.name} (file audio dari perangkat).`;
+      if (inputEl) inputEl.value = `[Musik Unggahan: ${file.name}]`;
+      await applyMusicSource(dataUrl, file.name);
     }
 
     function previewAdminMusic() {
@@ -1041,6 +1338,35 @@
       document.getElementById('view-venue-name').textContent = eventConfig.venueName;
       document.getElementById('view-venue-address').textContent = eventConfig.venueAddress;
       document.getElementById('view-maps-url').href = eventConfig.mapsUrl;
+
+      const ytBtn = document.getElementById('view-youtube-live-url');
+      const ytVal = (eventConfig.youtubeLiveUrl || "").trim();
+      if (ytBtn) {
+        if (ytVal) {
+          ytBtn.href = /^https?:\/\//i.test(ytVal) ? ytVal : `https://${ytVal}`;
+          ytBtn.classList.remove('hidden');
+          ytBtn.classList.add('inline-flex');
+        } else {
+          ytBtn.classList.add('hidden');
+          ytBtn.classList.remove('inline-flex');
+        }
+      }
+
+      const igBtn = document.getElementById('view-instagram-url');
+      const igVal = (eventConfig.instagramUrl || "").trim();
+      if (igBtn) {
+        if (igVal) {
+          const cleanIg = igVal.replace(/^@/, '');
+          igBtn.href = /^https?:\/\//i.test(cleanIg)
+            ? cleanIg
+            : `https://www.instagram.com/${cleanIg.replace(/^instagram\.com\//i, '')}`;
+          igBtn.classList.remove('hidden');
+          igBtn.classList.add('inline-flex');
+        } else {
+          igBtn.classList.add('hidden');
+          igBtn.classList.remove('inline-flex');
+        }
+      }
 
       const audioEl = document.getElementById('bg-music');
       if (eventConfig.musicUrl && audioEl.querySelector('source').src !== eventConfig.musicUrl) {
@@ -1141,7 +1467,9 @@
       document.getElementById('edit-hero-quote').value = eventConfig.heroQuote;
       document.getElementById('edit-countdown-target').value = eventConfig.countdownTarget || "2026-12-27T08:00";
       const activeMusic = eventConfig.musicUrl || DEFAULT_MUSIC_URL;
-      document.getElementById('edit-music-url').value = activeMusic;
+      document.getElementById('edit-music-url').value = activeMusic.startsWith("data:")
+        ? `[Musik Unggahan: ${eventConfig.musicName || 'Tersimpan Permanen'}]`
+        : activeMusic;
       syncMusicPresetSelect(activeMusic);
       updateMusicInfoText(activeMusic);
       document.getElementById('edit-gas-url').value = eventConfig.gasUrl || "";
@@ -1152,12 +1480,30 @@
       document.getElementById('edit-venue-name').value = eventConfig.venueName;
       document.getElementById('edit-venue-address').value = eventConfig.venueAddress;
       document.getElementById('edit-maps-url').value = eventConfig.mapsUrl;
+      if (document.getElementById('edit-youtube-live-url')) {
+        document.getElementById('edit-youtube-live-url').value = eventConfig.youtubeLiveUrl || "";
+      }
+      if (document.getElementById('edit-instagram-url')) {
+        document.getElementById('edit-instagram-url').value = eventConfig.instagramUrl || "";
+      }
 
       const logoInput = document.getElementById('edit-logo-url');
-      if (logoInput) logoInput.value = eventConfig.logoUrl || "";
+      if (logoInput) {
+        logoInput.value = (eventConfig.logoUrl || "").startsWith("data:")
+          ? "[Logo Unggahan Tersimpan Permanen]"
+          : (eventConfig.logoUrl || "");
+      }
       renderAdminRundownEditor();
       renderAdminGalleryEditor();
       renderAdminLogoGallery();
+      bindAutoSaveConfigInputs();
+    }
+
+    async function updateRundownField(index, field, value) {
+      if (!isAdmin || !rundownData[index]) return;
+      rundownData[index][field] = value;
+      await persistAllInvitationState();
+      renderRundownView();
     }
 
     function renderAdminRundownEditor() {
@@ -1165,10 +1511,10 @@
       const defaultDate = eventConfig.dateText || "Ahad, 27 Desember 2026";
       list.innerHTML = rundownData.map((r, i) => `
         <div class="grid sm:grid-cols-12 gap-2 bg-white p-3 rounded-xl border border-gold/25 items-center">
-          <input type="text" value="${escapeHtml(r.tanggal || defaultDate)}" onchange="rundownData[${i}].tanggal = this.value" placeholder="Hari & Tanggal (cth: Ahad, 27 Des 2026)" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
-          <input type="text" value="${escapeHtml(r.waktu)}" onchange="rundownData[${i}].waktu = this.value" placeholder="Jam (cth: 08.00 – 09.00 WIB)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
-          <input type="text" value="${escapeHtml(r.judul)}" onchange="rundownData[${i}].judul = this.value" placeholder="Nama Agenda / Menu" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
-          <input type="text" value="${escapeHtml(r.deskripsi)}" onchange="rundownData[${i}].deskripsi = this.value" placeholder="Keterangan" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+          <input type="text" value="${escapeHtml(r.tanggal || defaultDate)}" oninput="updateRundownField(${i}, 'tanggal', this.value)" placeholder="Hari & Tanggal (cth: Ahad, 27 Des 2026)" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+          <input type="text" value="${escapeHtml(r.waktu)}" oninput="updateRundownField(${i}, 'waktu', this.value)" placeholder="Jam (cth: 08.00 – 09.00 WIB)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+          <input type="text" value="${escapeHtml(r.judul)}" oninput="updateRundownField(${i}, 'judul', this.value)" placeholder="Nama Agenda / Menu" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+          <input type="text" value="${escapeHtml(r.deskripsi)}" oninput="updateRundownField(${i}, 'deskripsi', this.value)" placeholder="Keterangan" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
           <button type="button" onclick="removeRundownRow(${i})" class="sm:col-span-1 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-bold" title="Hapus agenda">
             <i class="fa-solid fa-trash"></i>
           </button>
@@ -1176,7 +1522,7 @@
       `).join('');
     }
 
-    function addRundownRow() {
+    async function addRundownRow() {
       if (!isAdmin) return;
       const prevRow = rundownData[rundownData.length - 1];
       const defaultTanggal = (prevRow && prevRow.tanggal) || eventConfig.dateText || "Ahad, 27 Desember 2026";
@@ -1186,13 +1532,17 @@
         judul: "Agenda Baru",
         deskripsi: "Keterangan rangkaian acara."
       });
+      await persistAllInvitationState();
       renderAdminRundownEditor();
+      renderRundownView();
     }
 
-    function removeRundownRow(index) {
+    async function removeRundownRow(index) {
       if (!isAdmin) return;
       rundownData.splice(index, 1);
+      await persistAllInvitationState();
       renderAdminRundownEditor();
+      renderRundownView();
     }
 
     function renderAdminGalleryEditor() {
@@ -1207,7 +1557,7 @@
               ${previewHtml}
             </div>
             <div class="flex items-center justify-between gap-2">
-              <select onchange="galleryData[${i}].type = this.value; renderAdminGalleryEditor();" class="px-2 py-1 rounded-lg border border-gold/40 bg-ivory font-semibold">
+              <select onchange="galleryData[${i}].type = this.value; persistGalleryAndLogos(); renderAdminGalleryEditor(); renderGalleryView();" class="px-2 py-1 rounded-lg border border-gold/40 bg-ivory font-semibold">
                 <option value="image" ${g.type === 'image' ? 'selected' : ''}>Foto</option>
                 <option value="video" ${g.type === 'video' ? 'selected' : ''}>Video</option>
               </select>
@@ -1221,23 +1571,23 @@
                 </button>
               </div>
             </div>
-            <input type="text" value="${escapeHtml(g.caption)}" onchange="galleryData[${i}].caption = this.value; renderGalleryView();" placeholder="Judul / Keterangan" class="w-full px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
-            <input type="text" value="${escapeHtml(g.src)}" onchange="galleryData[${i}].src = this.value; renderAdminGalleryEditor(); renderGalleryView();" placeholder="URL Gambar / Video" class="w-full px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory text-[11px]">
+            <input type="text" value="${escapeHtml(g.caption)}" onchange="galleryData[${i}].caption = this.value; persistGalleryAndLogos(); renderGalleryView();" placeholder="Judul / Keterangan" class="w-full px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+            <input type="text" value="${escapeHtml(g.src.startsWith('data:') ? '[Foto Tersimpan Permanen]' : g.src)}" onchange="if(!this.value.startsWith('[Foto')){ galleryData[${i}].src = this.value; persistGalleryAndLogos(); renderAdminGalleryEditor(); renderGalleryView(); }" placeholder="URL Gambar / Video" class="w-full px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory text-[11px]">
           </div>
         `;
       }).join('');
     }
 
-    function replaceGalleryItemFile(event, index) {
+    async function replaceGalleryItemFile(event, index) {
       if (!isAdmin) return;
       const file = event.target.files?.[0];
       if (!file || !galleryData[index]) return;
-      const fileUrl = URL.createObjectURL(file);
-      galleryData[index].src = fileUrl;
+      const persistentDataUrl = await fileToCompressedDataURL(file, 1200, 0.82);
+      galleryData[index].src = persistentDataUrl;
       if (!galleryData[index].caption) {
         galleryData[index].caption = file.name.replace(/\.[^/.]+$/, "");
       }
-      localStorage.setItem('wisuda46_gallery', JSON.stringify(galleryData));
+      await persistGalleryAndLogos();
       renderAdminGalleryEditor();
       renderGalleryView();
     }
@@ -1271,52 +1621,56 @@
       }).join('');
     }
 
-    function selectLogoFromGallery(index) {
+    async function selectLogoFromGallery(index) {
       if (!isAdmin || !logoGalleryData[index]) return;
       eventConfig.logoUrl = logoGalleryData[index].src;
       const inputEl = document.getElementById('edit-logo-url');
-      if (inputEl) inputEl.value = eventConfig.logoUrl;
-      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      if (inputEl) inputEl.value = eventConfig.logoUrl.startsWith('data:') ? '[Logo Unggahan Tersimpan Permanen]' : eventConfig.logoUrl;
+      await persistGalleryAndLogos();
       renderLogoView();
       renderAdminLogoGallery();
     }
 
-    function previewCustomLogoUrl(val) {
+    async function previewCustomLogoUrl(val) {
       if (!isAdmin) return;
-      eventConfig.logoUrl = (val || '').trim();
+      const cleanVal = (val || '').trim();
+      if (cleanVal.startsWith('[Logo Unggahan')) return;
+      eventConfig.logoUrl = cleanVal;
+      await persistGalleryAndLogos();
       renderLogoView();
       renderAdminLogoGallery();
     }
 
-    function useDefaultLogoIcon() {
+    async function useDefaultLogoIcon() {
       if (!isAdmin) return;
       eventConfig.logoUrl = "";
       const inputEl = document.getElementById('edit-logo-url');
       if (inputEl) inputEl.value = "";
-      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      await persistGalleryAndLogos();
       renderLogoView();
       renderAdminLogoGallery();
     }
 
-    function handleLogoUpload(event) {
+    async function handleLogoUpload(event) {
       if (!isAdmin) return;
       const files = event.target.files;
       if (!files || !files.length) return;
-      Array.from(files).forEach((file, idx) => {
-        const url = URL.createObjectURL(file);
+      let idx = 0;
+      for (const file of Array.from(files)) {
+        const url = await fileToCompressedDataURL(file, 600, 0.85);
         const label = file.name.replace(/\.[^/.]+$/, "") || "Logo Unggahan";
         logoGalleryData.unshift({ id: `logo-up-${Date.now()}-${idx}`, name: label, src: url });
         if (idx === 0) eventConfig.logoUrl = url;
-      });
-      localStorage.setItem('wisuda46_logo_gallery', JSON.stringify(logoGalleryData));
-      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+        idx++;
+      }
+      await persistGalleryAndLogos();
       const inputEl = document.getElementById('edit-logo-url');
-      if (inputEl) inputEl.value = eventConfig.logoUrl || "";
+      if (inputEl) inputEl.value = '[Logo Unggahan Tersimpan Permanen]';
       renderLogoView();
       renderAdminLogoGallery();
     }
 
-    function addLogoByUrl() {
+    async function addLogoByUrl() {
       if (!isAdmin) return;
       const nameInput = document.getElementById('new-logo-name');
       const srcInput = document.getElementById('new-logo-src');
@@ -1329,13 +1683,12 @@
       if (editLogoEl) editLogoEl.value = srcVal;
       nameInput.value = "";
       srcInput.value = "";
-      localStorage.setItem('wisuda46_logo_gallery', JSON.stringify(logoGalleryData));
-      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      await persistGalleryAndLogos();
       renderLogoView();
       renderAdminLogoGallery();
     }
 
-    function deleteLogoFromGallery(index) {
+    async function deleteLogoFromGallery(index) {
       if (!isAdmin || !logoGalleryData[index]) return;
       const removed = logoGalleryData[index];
       logoGalleryData.splice(index, 1);
@@ -1344,34 +1697,40 @@
         const editLogoEl = document.getElementById('edit-logo-url');
         if (editLogoEl) editLogoEl.value = "";
       }
-      localStorage.setItem('wisuda46_logo_gallery', JSON.stringify(logoGalleryData));
-      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      await persistGalleryAndLogos();
       renderLogoView();
       renderAdminLogoGallery();
     }
 
-    function addGalleryUrlRow() {
+    async function addGalleryUrlRow() {
       if (!isAdmin) return;
       galleryData.unshift({
         type: "image",
         src: "https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=800&q=80",
         caption: "Dokumentasi Kegiatan Baru"
       });
-      renderAdminGalleryEditor();
-    }
-
-    function removeGalleryItem(index) {
-      if (!isAdmin) return;
-      galleryData.splice(index, 1);
+      await persistGalleryAndLogos();
       renderAdminGalleryEditor();
       renderGalleryView();
     }
 
-    function saveAllAdminData() {
+    async function removeGalleryItem(index) {
       if (!isAdmin) return;
+      galleryData.splice(index, 1);
+      await persistGalleryAndLogos();
+      renderAdminGalleryEditor();
+      renderGalleryView();
+    }
+
+    async function saveAllAdminData() {
+      if (!isAdmin) return;
+      const rawLogoVal = (document.getElementById('edit-logo-url')?.value ?? "").trim();
+      const resolvedLogoUrl = rawLogoVal.startsWith("[Logo Unggahan")
+        ? (eventConfig.logoUrl || "")
+        : rawLogoVal;
       eventConfig = {
         ...eventConfig,
-        logoUrl: (document.getElementById('edit-logo-url')?.value ?? eventConfig.logoUrl ?? "").trim(),
+        logoUrl: resolvedLogoUrl,
         orgName: document.getElementById('edit-org-name').value.trim() || defaultEventConfig.orgName,
         coverTitle: document.getElementById('edit-cover-title').value.trim() || defaultEventConfig.coverTitle,
         heroBadge: document.getElementById('edit-hero-badge').value.trim() || defaultEventConfig.heroBadge,
@@ -1380,21 +1739,24 @@
         heroArabic: document.getElementById('edit-hero-arabic').value.trim() || defaultEventConfig.heroArabic,
         heroQuote: document.getElementById('edit-hero-quote').value.trim() || defaultEventConfig.heroQuote,
         countdownTarget: document.getElementById('edit-countdown-target').value || defaultEventConfig.countdownTarget,
-        musicUrl: document.getElementById('edit-music-url').value.trim() || DEFAULT_MUSIC_URL,
+        musicUrl: (document.getElementById('edit-music-url').value.trim().startsWith('[Musik Unggahan')
+          ? (eventConfig.musicUrl || DEFAULT_MUSIC_URL)
+          : (document.getElementById('edit-music-url').value.trim() || DEFAULT_MUSIC_URL)),
         gasUrl: document.getElementById('edit-gas-url').value.trim() || DEFAULT_GAS_URL,
         dateText: document.getElementById('edit-date-text').value.trim() || defaultEventConfig.dateText,
         timeText: document.getElementById('edit-time-text').value.trim() || defaultEventConfig.timeText,
         dresscode: document.getElementById('edit-dresscode').value.trim() || defaultEventConfig.dresscode,
         venueName: document.getElementById('edit-venue-name').value.trim() || defaultEventConfig.venueName,
         venueAddress: document.getElementById('edit-venue-address').value.trim() || defaultEventConfig.venueAddress,
-        mapsUrl: document.getElementById('edit-maps-url').value.trim() || defaultEventConfig.mapsUrl
+        mapsUrl: document.getElementById('edit-maps-url').value.trim() || defaultEventConfig.mapsUrl,
+        youtubeLiveUrl: (document.getElementById('edit-youtube-live-url')?.value ?? "").trim(),
+        instagramUrl: (document.getElementById('edit-instagram-url')?.value ?? "").trim()
       };
 
-      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      await persistGalleryAndLogos();
       localStorage.setItem('wisuda46_rundown', JSON.stringify(rundownData));
-      localStorage.setItem('wisuda46_gallery', JSON.stringify(galleryData));
-      localStorage.setItem('wisuda46_wisudawan', JSON.stringify(dataWisudawan));
-      localStorage.setItem('wisuda46_wishes', JSON.stringify(wishesData));
+      persistAllInvitationState();
+      persistAllInvitationState();
 
       renderAllInvitationViews();
       renderWisudawanCards();
@@ -1406,20 +1768,23 @@
       setTimeout(() => statusEl.classList.add('hidden'), 4000);
     }
 
-    function resetAllInvitationData() {
+    async function resetAllInvitationData() {
       if (!isAdmin) return;
       if (!confirm("Kembalikan seluruh data undangan, rundown, galeri, dan wisudawan ke pengaturan awal?")) return;
       localStorage.removeItem('wisuda46_event_config');
       localStorage.removeItem('wisuda46_rundown');
       localStorage.removeItem('wisuda46_gallery');
+      localStorage.removeItem('wisuda46_logo_gallery');
       localStorage.removeItem('wisuda46_wisudawan');
       localStorage.removeItem('wisuda46_wishes');
 
       eventConfig = { ...defaultEventConfig };
       rundownData = [...defaultRundown];
       galleryData = [...defaultGallery];
+      logoGalleryData = [...defaultLogos];
       dataWisudawan = [...defaultWisudawan];
       wishesData = [...defaultWishes];
+      await persistGalleryAndLogos();
 
       loadAdminEditorFields();
       renderAllInvitationViews();
@@ -1484,21 +1849,21 @@
     // =========================================================================
     // 4. GALERI UPLOAD (KHUSUS ADMIN)
     // =========================================================================
-    function handleGalleryUpload(event, type) {
+    async function handleGalleryUpload(event, type) {
       if (!isAdmin) return;
       const files = event.target.files;
       if (!files || !files.length) return;
 
-      Array.from(files).forEach(file => {
-        const fileUrl = URL.createObjectURL(file);
+      for (const file of Array.from(files)) {
+        const fileUrl = await fileToCompressedDataURL(file, 1200, 0.82);
         galleryData.unshift({
           type,
           src: fileUrl,
           caption: file.name.replace(/\.[^/.]+$/, "")
         });
-      });
+      }
 
-      localStorage.setItem('wisuda46_gallery', JSON.stringify(galleryData));
+      await persistGalleryAndLogos();
       renderGalleryView();
       renderAdminGalleryEditor();
     }
@@ -1517,7 +1882,7 @@
       { nama: 'Fatimah Az-Zahra Binti Ibrahim', asal: 'Magelang', kategori: 'Mutqin', predikat: 'Mumtaz', hafalan: '30 Juz Mutqin' }
     ];
 
-    let dataWisudawan = JSON.parse(localStorage.getItem('wisuda46_wisudawan')) || defaultWisudawan;
+    let dataWisudawan = safeReadLocalJSON('wisuda46_wisudawan', defaultWisudawan);
     let activeWisudawanFilter = 'semua';
 
     function updateWisudawanStats() {
@@ -1635,7 +2000,7 @@
         hafalan: kategori === 'Mutqin' ? '30 Juz Mutqin' : '30 Juz'
       });
 
-      localStorage.setItem('wisuda46_wisudawan', JSON.stringify(dataWisudawan));
+      persistAllInvitationState();
       document.getElementById('new-w-nama').value = '';
       document.getElementById('new-w-asal').value = '';
       renderWisudawanCards();
@@ -1663,7 +2028,7 @@
         hafalan: katBaru.trim() || item.hafalan
       };
 
-      localStorage.setItem('wisuda46_wisudawan', JSON.stringify(dataWisudawan));
+      persistAllInvitationState();
       renderWisudawanCards();
     }
 
@@ -1671,7 +2036,7 @@
       if (!isAdmin) return;
       if (!confirm("Hapus data peserta ini?")) return;
       dataWisudawan.splice(index, 1);
-      localStorage.setItem('wisuda46_wisudawan', JSON.stringify(dataWisudawan));
+      persistAllInvitationState();
       renderWisudawanCards();
     }
 
@@ -1719,7 +2084,7 @@
               hafalan: hafalanVal
             };
           });
-          localStorage.setItem('wisuda46_wisudawan', JSON.stringify(dataWisudawan));
+          persistAllInvitationState();
           renderWisudawanCards();
         }
       };
@@ -1746,7 +2111,7 @@
       if (!isAdmin) return;
       if (confirm("Yakin ingin menghapus seluruh data wisudawan yang tampil?")) {
         dataWisudawan = [];
-        localStorage.setItem('wisuda46_wisudawan', JSON.stringify(dataWisudawan));
+        persistAllInvitationState();
         renderWisudawanCards();
       }
     }
@@ -1763,7 +2128,7 @@
       }
     ];
 
-    let wishesData = JSON.parse(localStorage.getItem('wisuda46_wishes')) || defaultWishes;
+    let wishesData = safeReadLocalJSON('wisuda46_wishes', defaultWishes);
 
     function renderWishes() {
       const listEl = document.getElementById('wishes-list');
@@ -1791,7 +2156,7 @@
       if (!isAdmin) return;
       if (!confirm("Hapus ucapan tamu ini?")) return;
       wishesData.splice(index, 1);
-      localStorage.setItem('wisuda46_wishes', JSON.stringify(wishesData));
+      persistAllInvitationState();
       renderWishes();
     }
 
@@ -1843,7 +2208,7 @@
         const result = await response.json();
         if (result.status === "success" && Array.isArray(result.data)) {
           wishesData = result.data.length > 0 ? result.data : defaultWishes;
-          localStorage.setItem('wisuda46_wishes', JSON.stringify(wishesData));
+          persistAllInvitationState();
         }
       } catch (err) {
         console.warn("Gagal memuat dari Google Sheets, menampilkan data lokal.", err);
@@ -1867,7 +2232,7 @@
       submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Mengirim...</span>';
 
       wishesData.unshift(payload);
-      localStorage.setItem('wisuda46_wishes', JSON.stringify(wishesData));
+      persistAllInvitationState();
       renderWishes();
 
       const gasUrl = eventConfig.gasUrl || DEFAULT_GAS_URL;
@@ -1947,6 +2312,7 @@ Jazakumullahu Khairan Katsiran.`;
     renderWisudawanCards();
     fetchWishesFromSheets();
     applyRolePermissions();
+    hydratePersistedMedia();
 
     if (adminParam === '1' && !isAdmin) {
       openAdminLogin();
