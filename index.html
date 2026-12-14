@@ -97,6 +97,9 @@
   <!-- Cover / Sampul Pembuka -->
   <div id="cover-modal" class="fixed inset-0 z-50 islamic-pattern flex items-center justify-center p-4 transition-opacity duration-700">
     <div class="max-w-lg w-full ornament-border bg-emeraldDeep/95 backdrop-blur-md rounded-3xl p-8 text-center text-ivory shadow-2xl">
+      <div id="view-cover-logo-box" class="hidden w-20 h-20 rounded-2xl mx-auto mb-3 overflow-hidden border-2 border-gold/60 bg-emeraldDark shadow-goldGlow">
+        <img id="view-cover-logo-img" src="" alt="Logo Acara" class="w-full h-full object-cover">
+      </div>
       <p id="view-cover-bismillah" class="font-arabic text-2xl sm:text-3xl text-goldLight mb-3">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</p>
       <p id="view-cover-label" class="text-xs uppercase tracking-[0.22em] text-goldLight/85 mb-2">Undangan Resmi</p>
       <h1 class="font-serifDisplay text-3xl sm:text-5xl font-bold text-white leading-tight mb-4">
@@ -129,8 +132,9 @@
   <header class="sticky top-0 z-30 bg-emeraldDark/95 backdrop-blur-md border-b border-gold/25 text-ivory">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
       <a href="#beranda" class="font-serifDisplay text-xl sm:text-2xl font-bold text-goldLight tracking-wide flex items-center gap-2.5 shrink-0">
-        <span class="w-9 h-9 rounded-full bg-gold/15 border border-gold/55 flex items-center justify-center text-goldLight text-sm">
-          <i class="fa-solid fa-moon"></i>
+        <span id="view-nav-logo-wrap" class="w-9 h-9 rounded-full bg-gold/15 border border-gold/55 flex items-center justify-center text-goldLight text-sm overflow-hidden shrink-0">
+          <img id="view-nav-logo-img" src="" alt="Logo" class="w-full h-full object-cover hidden">
+          <i id="view-nav-logo-icon" class="fa-solid fa-moon"></i>
         </span>
         <span id="view-nav-brand">Pondok Pesantren Miftahul Huda</span>
       </a>
@@ -156,6 +160,9 @@
   <!-- Hero Section -->
   <section id="beranda" class="islamic-pattern text-ivory py-16 sm:py-24 px-4 relative overflow-hidden">
     <div class="max-w-4xl mx-auto text-center">
+      <div id="view-hero-logo-box" class="hidden w-24 h-24 rounded-2xl mx-auto mb-5 overflow-hidden border-2 border-gold/60 bg-emeraldDeep shadow-goldGlow">
+        <img id="view-hero-logo-img" src="" alt="Logo Hero" class="w-full h-full object-cover">
+      </div>
       <div id="view-hero-badge" class="inline-block px-4 py-1.5 rounded-full bg-gold/15 border border-gold/40 text-goldLight text-xs uppercase tracking-[0.2em] mb-6 animate-float-slow">
         Wisuda Akbar ke-46 • Generasi Penghafal Al-Qur'an
       </div>
@@ -235,7 +242,7 @@
           2. Waktu, Lokasi &amp; Rundown
         </button>
         <button type="button" id="admin-tab-media" onclick="switchAdminTab('media')" class="px-4 py-2 rounded-xl bg-ivoryWarm text-emeraldDark border border-gold/30 hover:bg-gold/15">
-          3. Galeri Foto &amp; Video
+          3. Edit Galeri Foto &amp; Foto Logo
         </button>
         <button type="button" id="admin-tab-peserta" onclick="switchAdminTab('peserta')" class="px-4 py-2 rounded-xl bg-ivoryWarm text-emeraldDark border border-gold/30 hover:bg-gold/15">
           4. Tambah / Edit Wisudawan &amp; RSVP
@@ -280,15 +287,45 @@
             <input type="text" id="edit-hero-quote" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory">
           </div>
         </div>
-        <div class="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block font-semibold text-emeraldDark mb-1">URL Audio Musik Latar (.mp3)</label>
-            <input type="url" id="edit-music-url" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory">
+        <div class="bg-ivory/80 p-4 rounded-2xl border border-gold/30 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-emeraldDark text-sm">Pengaturan &amp; Ganti Musik Latar</h4>
+              <p class="text-inkMuted">Ganti musik lewat upload file audio, pilih daftar musik siap pakai, atau masukkan tautan audio.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emeraldDark text-goldLight font-bold hover:bg-emeraldDeep">
+                <i class="fa-solid fa-file-audio"></i>
+                <span>Upload File Musik</span>
+                <input type="file" accept="audio/*" class="hidden" onchange="handleMusicUpload(event)">
+              </label>
+              <button type="button" id="admin-music-preview-btn" onclick="previewAdminMusic()" class="px-3.5 py-2 rounded-xl bg-gold/25 border border-gold/50 text-emeraldDark font-bold hover:bg-gold/35">
+                <i class="fa-solid fa-play mr-1"></i> Tes Putar Musik
+              </button>
+            </div>
           </div>
-          <div>
-            <label class="block font-semibold text-emeraldDark mb-1">URL Google Apps Script RSVP (Opsional)</label>
-            <input type="url" id="edit-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory">
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-emeraldDark mb-1">Pilih Musik Siap Pakai</label>
+              <select id="edit-music-preset" onchange="selectMusicPreset(this.value)" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-white">
+                <option value="">-- Pilih Preset Musik --</option>
+                <option value="https://cdn.pixabay.com/download/audio/2022/11/22/audio_febc508520.mp3?filename=islamic-ramadan-background-126776.mp3">Nuansa Islami Tenang (Default)</option>
+                <option value="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=relaxing-music.mp3">Instrumental Lembut &amp; Khidmat</option>
+                <option value="https://cdn.pixabay.com/download/audio/2022/10/25/audio_958c4d9f1b.mp3?filename=peaceful-piano-loop-124455.mp3">Piano Tenang Wisuda</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-emeraldDark mb-1">URL / Sumber Audio Musik Latar</label>
+              <input type="text" id="edit-music-url" oninput="applyMusicSource(this.value)" placeholder="https://... atau hasil upload file audio" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-white text-[11px]">
+            </div>
           </div>
+          <p id="admin-music-info" class="text-[11px] text-inkMuted"></p>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-emeraldDark mb-1">URL Google Apps Script RSVP (Opsional)</label>
+          <input type="url" id="edit-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory">
         </div>
       </div>
 
@@ -333,17 +370,17 @@
         </div>
       </div>
 
-      <!-- TAB 3: GALERI FOTO & VIDEO -->
-      <div id="admin-pane-media" class="hidden space-y-5 text-xs">
+      <!-- TAB 3: EDIT GALERI FOTO & TAMBAHAN FOTO LOGO -->
+      <div id="admin-pane-media" class="hidden space-y-6 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-3 bg-ivory/80 p-4 rounded-2xl border border-gold/30">
           <div>
-            <h4 class="font-bold text-emeraldDark text-sm">Kelola Item Galeri Foto &amp; Video</h4>
-            <p class="text-inkMuted">Unggah file dari perangkat atau tambahkan item dengan URL gambar/video dan judul keterangan.</p>
+            <h4 class="font-bold text-emeraldDark text-sm">Edit Galeri Foto &amp; Video</h4>
+            <p class="text-inkMuted">Ganti foto per item, upload foto/video baru, ubah keterangan, atau tambah URL media.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emeraldDark text-goldLight font-bold hover:bg-emeraldDeep">
               <i class="fa-solid fa-camera"></i>
-              <span>Upload Foto</span>
+              <span>Upload Foto Baru</span>
               <input type="file" accept="image/*" multiple class="hidden" onchange="handleGalleryUpload(event, 'image')">
             </label>
             <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold/25 border border-gold/50 text-emeraldDark font-bold hover:bg-gold/35">
@@ -356,7 +393,46 @@
             </button>
           </div>
         </div>
-        <div id="admin-gallery-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="admin-gallery-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Bagian Tambahan Foto-foto untuk Logo -->
+        <div class="bg-ivory/80 p-4 sm:p-5 rounded-2xl border border-gold/35 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 class="font-bold text-emeraldDark text-sm">Foto-Foto Logo (Navigasi, Sampul &amp; Hero)</h4>
+              <p class="text-inkMuted">Pilih salah satu foto logo di bawah, upload foto logo baru, atau pakai ikon standar bulan sabit.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emeraldDark text-goldLight font-bold hover:bg-emeraldDeep">
+                <i class="fa-solid fa-image"></i>
+                <span>Upload Foto Logo</span>
+                <input type="file" accept="image/*" multiple class="hidden" onchange="handleLogoUpload(event)">
+              </label>
+              <button type="button" onclick="useDefaultLogoIcon()" class="px-3.5 py-2 rounded-xl bg-ivoryWarm border border-gold/40 text-emeraldDark font-bold hover:bg-gold/20">
+                Pakai Ikon Standar
+              </button>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-emeraldDark mb-1">URL Foto Logo Aktif (atau pilih dari galeri logo)</label>
+              <input type="text" id="edit-logo-url" oninput="previewCustomLogoUrl(this.value)" placeholder="https://... atau pilih kartu logo di bawah" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-white text-[11px]">
+            </div>
+            <div>
+              <label class="block font-semibold text-emeraldDark mb-1">Tambah Foto Logo Baru via Link + Nama</label>
+              <div class="flex gap-2">
+                <input type="text" id="new-logo-name" placeholder="Nama logo" class="w-2/5 px-2.5 py-2 rounded-lg border border-gold/50 bg-white">
+                <input type="text" id="new-logo-src" placeholder="URL gambar logo" class="w-3/5 px-2.5 py-2 rounded-lg border border-gold/50 bg-white">
+                <button type="button" onclick="addLogoByUrl()" class="px-3 py-2 rounded-lg bg-emeraldDark text-goldLight font-bold shrink-0">
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="admin-logo-gallery" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>
       </div>
 
       <!-- TAB 4: TAMBAH / EDIT WISUDAWAN & KELOLA RSVP -->
@@ -781,8 +857,16 @@
     // =========================================================================
     // 2. DATA UNDANGAN TERPUSAT (BISA DIEDIT SEMUA DI PANEL ADMIN)
     // =========================================================================
+    const defaultLogos = [
+      { id: "logo-1", name: "Emblem Bulan & Kaligrafi Emas", src: "https://images.unsplash.com/photo-1584286595398-a59f21d313f5?auto=format&fit=crop&w=400&q=80" },
+      { id: "logo-2", name: "Lencana Tahfidz Al-Qur'an", src: "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=400&q=80" },
+      { id: "logo-3", name: "Segel Wisuda Akbar Pesantren", src: "https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=400&q=80" }
+    ];
+
     const defaultEventConfig = {
       orgName: "Pondok Pesantren Miftahul Huda",
+      logoUrl: "",
+      logoPresetId: "icon",
       coverTitle: "Wisuda Akbar ke-46",
       heroBadge: "Wisuda Akbar ke-46 • Generasi Penghafal Al-Qur'an",
       heroTitle: "Wisuda Tahfidz Al-Qur'an",
@@ -816,6 +900,7 @@
     let eventConfig = { ...defaultEventConfig, ...(JSON.parse(localStorage.getItem('wisuda46_event_config')) || {}) };
     let rundownData = JSON.parse(localStorage.getItem('wisuda46_rundown')) || defaultRundown;
     let galleryData = JSON.parse(localStorage.getItem('wisuda46_gallery')) || defaultGallery;
+    let logoGalleryData = JSON.parse(localStorage.getItem('wisuda46_logo_gallery')) || defaultLogos;
 
     function switchAdminTab(tabName) {
       const tabs = ['utama', 'acara', 'media', 'peserta'];
@@ -830,6 +915,83 @@
           pane.classList.add('hidden');
         }
       });
+    }
+
+
+    function syncMusicPresetSelect(url) {
+      const sel = document.getElementById('edit-music-preset');
+      if (!sel) return;
+      const matched = Array.from(sel.options).some(opt => opt.value && opt.value === url);
+      sel.value = matched ? url : "";
+    }
+
+    function updateMusicInfoText(url) {
+      const infoEl = document.getElementById('admin-music-info');
+      if (!infoEl) return;
+      if (!url) {
+        infoEl.textContent = "Belum ada musik yang dipilih.";
+      } else if (url.startsWith("blob:")) {
+        infoEl.textContent = "Musik aktif: File audio unggahan dari perangkat (tersimpan selama sesi browser ini).";
+      } else {
+        infoEl.textContent = `Musik aktif: ${url}`;
+      }
+    }
+
+    function applyMusicSource(url) {
+      const cleanUrl = (url || '').trim();
+      eventConfig.musicUrl = cleanUrl || DEFAULT_MUSIC_URL;
+      const audioEl = document.getElementById('bg-music');
+      const sourceEl = audioEl?.querySelector('source');
+      if (audioEl && sourceEl && sourceEl.src !== eventConfig.musicUrl) {
+        const wasPlaying = !audioEl.paused;
+        sourceEl.src = eventConfig.musicUrl;
+        audioEl.load();
+        if (wasPlaying) {
+          audioEl.play().catch(() => {});
+        }
+      }
+      syncMusicPresetSelect(eventConfig.musicUrl);
+      updateMusicInfoText(eventConfig.musicUrl);
+    }
+
+    function selectMusicPreset(presetUrl) {
+      if (!isAdmin || !presetUrl) return;
+      const inputEl = document.getElementById('edit-music-url');
+      if (inputEl) inputEl.value = presetUrl;
+      applyMusicSource(presetUrl);
+    }
+
+    function handleMusicUpload(event) {
+      if (!isAdmin) return;
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const blobUrl = URL.createObjectURL(file);
+      const inputEl = document.getElementById('edit-music-url');
+      if (inputEl) inputEl.value = blobUrl;
+      applyMusicSource(blobUrl);
+      const infoEl = document.getElementById('admin-music-info');
+      if (infoEl) infoEl.textContent = `Musik aktif: ${file.name} (file audio dari perangkat).`;
+    }
+
+    function previewAdminMusic() {
+      const audioEl = document.getElementById('bg-music');
+      const btn = document.getElementById('admin-music-preview-btn');
+      if (!audioEl) return;
+      const urlInput = document.getElementById('edit-music-url')?.value?.trim();
+      if (urlInput) applyMusicSource(urlInput);
+
+      if (audioEl.paused) {
+        audioEl.play().then(() => {
+          isPlaying = true;
+          musicIcon.className = 'fa-solid fa-pause';
+          if (btn) btn.innerHTML = '<i class="fa-solid fa-pause mr-1"></i> Jeda Musik';
+        }).catch(() => {});
+      } else {
+        audioEl.pause();
+        isPlaying = false;
+        musicIcon.className = 'fa-solid fa-play';
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-play mr-1"></i> Tes Putar Musik';
+      }
     }
 
     function renderAllInvitationViews() {
@@ -857,8 +1019,35 @@
         audioEl.load();
       }
 
+      renderLogoView();
       renderRundownView();
       renderGalleryView();
+    }
+
+    function renderLogoView() {
+      const navImg = document.getElementById('view-nav-logo-img');
+      const navIcon = document.getElementById('view-nav-logo-icon');
+      const coverBox = document.getElementById('view-cover-logo-box');
+      const coverImg = document.getElementById('view-cover-logo-img');
+      const heroBox = document.getElementById('view-hero-logo-box');
+      const heroImg = document.getElementById('view-hero-logo-img');
+
+      const activeLogo = (eventConfig.logoUrl || '').trim();
+      if (activeLogo) {
+        if (navImg) { navImg.src = activeLogo; navImg.classList.remove('hidden'); }
+        if (navIcon) navIcon.classList.add('hidden');
+        if (coverImg) coverImg.src = activeLogo;
+        if (coverBox) coverBox.classList.remove('hidden');
+        if (heroImg) heroImg.src = activeLogo;
+        if (heroBox) heroBox.classList.remove('hidden');
+      } else {
+        if (navImg) { navImg.src = ''; navImg.classList.add('hidden'); }
+        if (navIcon) navIcon.classList.remove('hidden');
+        if (coverImg) coverImg.src = '';
+        if (coverBox) coverBox.classList.add('hidden');
+        if (heroImg) heroImg.src = '';
+        if (heroBox) heroBox.classList.add('hidden');
+      }
     }
 
     function renderRundownView() {
@@ -916,7 +1105,10 @@
       document.getElementById('edit-hero-arabic').value = eventConfig.heroArabic;
       document.getElementById('edit-hero-quote').value = eventConfig.heroQuote;
       document.getElementById('edit-countdown-target').value = eventConfig.countdownTarget || "2026-12-27T08:00";
-      document.getElementById('edit-music-url').value = eventConfig.musicUrl || DEFAULT_MUSIC_URL;
+      const activeMusic = eventConfig.musicUrl || DEFAULT_MUSIC_URL;
+      document.getElementById('edit-music-url').value = activeMusic;
+      syncMusicPresetSelect(activeMusic);
+      updateMusicInfoText(activeMusic);
       document.getElementById('edit-gas-url').value = eventConfig.gasUrl || "";
 
       document.getElementById('edit-date-text').value = eventConfig.dateText;
@@ -926,8 +1118,11 @@
       document.getElementById('edit-venue-address').value = eventConfig.venueAddress;
       document.getElementById('edit-maps-url').value = eventConfig.mapsUrl;
 
+      const logoInput = document.getElementById('edit-logo-url');
+      if (logoInput) logoInput.value = eventConfig.logoUrl || "";
       renderAdminRundownEditor();
       renderAdminGalleryEditor();
+      renderAdminLogoGallery();
     }
 
     function renderAdminRundownEditor() {
@@ -958,21 +1153,157 @@
 
     function renderAdminGalleryEditor() {
       const list = document.getElementById('admin-gallery-list');
-      list.innerHTML = galleryData.map((g, i) => `
-        <div class="bg-white p-3 rounded-xl border border-gold/25 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <select onchange="galleryData[${i}].type = this.value" class="px-2 py-1 rounded-lg border border-gold/40 bg-ivory font-semibold">
-              <option value="image" ${g.type === 'image' ? 'selected' : ''}>Foto</option>
-              <option value="video" ${g.type === 'video' ? 'selected' : ''}>Video</option>
-            </select>
-            <button type="button" onclick="removeGalleryItem(${i})" class="text-red-600 hover:text-red-800 font-bold px-2 py-1">
-              <i class="fa-solid fa-trash"></i> Hapus
-            </button>
+      list.innerHTML = galleryData.map((g, i) => {
+        const previewHtml = g.type === 'video'
+          ? `<video src="${escapeHtml(g.src)}" class="w-full h-full object-cover"></video>`
+          : `<img src="${escapeHtml(g.src)}" alt="${escapeHtml(g.caption)}" class="w-full h-full object-cover">`;
+        return `
+          <div class="bg-white p-3 rounded-xl border border-gold/25 space-y-2.5">
+            <div class="h-28 rounded-lg overflow-hidden bg-emeraldDark/10 border border-gold/20">
+              ${previewHtml}
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <select onchange="galleryData[${i}].type = this.value; renderAdminGalleryEditor();" class="px-2 py-1 rounded-lg border border-gold/40 bg-ivory font-semibold">
+                <option value="image" ${g.type === 'image' ? 'selected' : ''}>Foto</option>
+                <option value="video" ${g.type === 'video' ? 'selected' : ''}>Video</option>
+              </select>
+              <div class="flex items-center gap-1.5">
+                <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-semibold hover:bg-amber-200">
+                  <i class="fa-solid fa-pen-to-square mr-1"></i>Ganti File
+                  <input type="file" accept="${g.type === 'video' ? 'video/*' : 'image/*'}" class="hidden" onchange="replaceGalleryItemFile(event, ${i})">
+                </label>
+                <button type="button" onclick="removeGalleryItem(${i})" class="text-red-600 hover:text-red-800 font-bold px-2 py-1">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            <input type="text" value="${escapeHtml(g.caption)}" onchange="galleryData[${i}].caption = this.value; renderGalleryView();" placeholder="Judul / Keterangan" class="w-full px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
+            <input type="text" value="${escapeHtml(g.src)}" onchange="galleryData[${i}].src = this.value; renderAdminGalleryEditor(); renderGalleryView();" placeholder="URL Gambar / Video" class="w-full px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory text-[11px]">
           </div>
-          <input type="text" value="${escapeHtml(g.caption)}" onchange="galleryData[${i}].caption = this.value" placeholder="Judul / Keterangan" class="w-full px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory">
-          <input type="text" value="${escapeHtml(g.src)}" onchange="galleryData[${i}].src = this.value" placeholder="URL Gambar / Video" class="w-full px-2.5 py-1.5 rounded-lg border border-gold/40 bg-ivory text-[11px]">
-        </div>
-      `).join('');
+        `;
+      }).join('');
+    }
+
+    function replaceGalleryItemFile(event, index) {
+      if (!isAdmin) return;
+      const file = event.target.files?.[0];
+      if (!file || !galleryData[index]) return;
+      const fileUrl = URL.createObjectURL(file);
+      galleryData[index].src = fileUrl;
+      if (!galleryData[index].caption) {
+        galleryData[index].caption = file.name.replace(/\.[^/.]+$/, "");
+      }
+      localStorage.setItem('wisuda46_gallery', JSON.stringify(galleryData));
+      renderAdminGalleryEditor();
+      renderGalleryView();
+    }
+
+    function renderAdminLogoGallery() {
+      const container = document.getElementById('admin-logo-gallery');
+      if (!container) return;
+      const currentLogo = (eventConfig.logoUrl || '').trim();
+
+      container.innerHTML = logoGalleryData.map((logo, idx) => {
+        const isSelected = currentLogo && currentLogo === logo.src;
+        return `
+          <div class="p-3 rounded-xl border ${isSelected ? 'border-emeraldDark bg-emerald-50/70 ring-2 ring-emeraldDark/30' : 'border-gold/25 bg-white'} flex flex-col justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <img src="${escapeHtml(logo.src)}" alt="${escapeHtml(logo.name)}" class="w-12 h-12 rounded-xl object-cover border border-gold/30 shrink-0">
+              <div class="min-w-0">
+                <p class="font-bold text-emeraldDark truncate">${escapeHtml(logo.name)}</p>
+                <p class="text-[11px] text-inkMuted">${isSelected ? 'Sedang Digunakan' : 'Klik pakai untuk aktifkan'}</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="selectLogoFromGallery(${idx})" class="flex-1 py-1.5 px-2.5 rounded-lg ${isSelected ? 'bg-emeraldDark text-goldLight' : 'bg-ivoryWarm text-emeraldDark hover:bg-gold/20'} font-bold">
+                ${isSelected ? 'Aktif' : 'Pakai Logo'}
+              </button>
+              <button type="button" onclick="deleteLogoFromGallery(${idx})" class="py-1.5 px-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-bold" title="Hapus dari koleksi logo">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectLogoFromGallery(index) {
+      if (!isAdmin || !logoGalleryData[index]) return;
+      eventConfig.logoUrl = logoGalleryData[index].src;
+      const inputEl = document.getElementById('edit-logo-url');
+      if (inputEl) inputEl.value = eventConfig.logoUrl;
+      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      renderLogoView();
+      renderAdminLogoGallery();
+    }
+
+    function previewCustomLogoUrl(val) {
+      if (!isAdmin) return;
+      eventConfig.logoUrl = (val || '').trim();
+      renderLogoView();
+      renderAdminLogoGallery();
+    }
+
+    function useDefaultLogoIcon() {
+      if (!isAdmin) return;
+      eventConfig.logoUrl = "";
+      const inputEl = document.getElementById('edit-logo-url');
+      if (inputEl) inputEl.value = "";
+      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      renderLogoView();
+      renderAdminLogoGallery();
+    }
+
+    function handleLogoUpload(event) {
+      if (!isAdmin) return;
+      const files = event.target.files;
+      if (!files || !files.length) return;
+      Array.from(files).forEach((file, idx) => {
+        const url = URL.createObjectURL(file);
+        const label = file.name.replace(/\.[^/.]+$/, "") || "Logo Unggahan";
+        logoGalleryData.unshift({ id: `logo-up-${Date.now()}-${idx}`, name: label, src: url });
+        if (idx === 0) eventConfig.logoUrl = url;
+      });
+      localStorage.setItem('wisuda46_logo_gallery', JSON.stringify(logoGalleryData));
+      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      const inputEl = document.getElementById('edit-logo-url');
+      if (inputEl) inputEl.value = eventConfig.logoUrl || "";
+      renderLogoView();
+      renderAdminLogoGallery();
+    }
+
+    function addLogoByUrl() {
+      if (!isAdmin) return;
+      const nameInput = document.getElementById('new-logo-name');
+      const srcInput = document.getElementById('new-logo-src');
+      const srcVal = (srcInput?.value || '').trim();
+      if (!srcVal) return;
+      const nameVal = (nameInput?.value || '').trim() || "Logo Tambahan";
+      logoGalleryData.unshift({ id: `logo-url-${Date.now()}`, name: nameVal, src: srcVal });
+      eventConfig.logoUrl = srcVal;
+      const editLogoEl = document.getElementById('edit-logo-url');
+      if (editLogoEl) editLogoEl.value = srcVal;
+      nameInput.value = "";
+      srcInput.value = "";
+      localStorage.setItem('wisuda46_logo_gallery', JSON.stringify(logoGalleryData));
+      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      renderLogoView();
+      renderAdminLogoGallery();
+    }
+
+    function deleteLogoFromGallery(index) {
+      if (!isAdmin || !logoGalleryData[index]) return;
+      const removed = logoGalleryData[index];
+      logoGalleryData.splice(index, 1);
+      if (eventConfig.logoUrl === removed.src) {
+        eventConfig.logoUrl = "";
+        const editLogoEl = document.getElementById('edit-logo-url');
+        if (editLogoEl) editLogoEl.value = "";
+      }
+      localStorage.setItem('wisuda46_logo_gallery', JSON.stringify(logoGalleryData));
+      localStorage.setItem('wisuda46_event_config', JSON.stringify(eventConfig));
+      renderLogoView();
+      renderAdminLogoGallery();
     }
 
     function addGalleryUrlRow() {
@@ -995,6 +1326,8 @@
     function saveAllAdminData() {
       if (!isAdmin) return;
       eventConfig = {
+        ...eventConfig,
+        logoUrl: (document.getElementById('edit-logo-url')?.value ?? eventConfig.logoUrl ?? "").trim(),
         orgName: document.getElementById('edit-org-name').value.trim() || defaultEventConfig.orgName,
         coverTitle: document.getElementById('edit-cover-title').value.trim() || defaultEventConfig.coverTitle,
         heroBadge: document.getElementById('edit-hero-badge').value.trim() || defaultEventConfig.heroBadge,
