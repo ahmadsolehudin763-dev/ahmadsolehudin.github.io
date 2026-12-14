@@ -173,9 +173,19 @@
       <p id="view-hero-arabic" class="font-arabic text-2xl sm:text-3xl text-goldLight/95 my-6 leading-relaxed">
         خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ
       </p>
-      <p id="view-hero-quote" class="text-sm sm:text-base text-ivory/80 max-w-2xl mx-auto mb-10 italic">
+      <p id="view-hero-quote" class="text-sm sm:text-base text-ivory/80 max-w-2xl mx-auto mb-7 italic">
         "Sebaik-baik kalian adalah orang yang mempelajari Al-Qur'an dan mengajarkannya." (HR. Bukhari)
       </p>
+
+      <!-- Ucapan Pembukaan & Ajakan Undangan -->
+      <div class="max-w-2xl mx-auto mb-10 bg-emeraldDeep/80 ornament-border rounded-2xl p-5 sm:p-6 text-ivory/90 shadow-luxury">
+        <p id="view-hero-greeting" class="font-arabic text-xl sm:text-2xl text-goldLight mb-2">
+          السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ
+        </p>
+        <p id="view-hero-invitation" class="text-xs sm:text-sm leading-relaxed text-ivory/85">
+          Dengan memohon rahmat dan ridha Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada prosesi Wisuda Akbar para penghafal Al-Qur'an. Kehadiran dan doa Bapak/Ibu/Saudara/i merupakan kebahagiaan serta kehormatan bagi keluarga besar pesantren dan para wisudawan.
+        </p>
+      </div>
 
       <!-- Countdown Timer -->
       <div class="grid grid-cols-4 gap-3 sm:gap-5 max-w-xl mx-auto mb-10">
@@ -292,6 +302,14 @@
           <div>
             <label class="block font-semibold text-emeraldDark mb-1">Terjemahan / Kutipan Hero</label>
             <input type="text" id="edit-hero-quote" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory">
+          </div>
+          <div>
+            <label class="block font-semibold text-emeraldDark mb-1">Salam / Ucapan Pembukaan Undangan</label>
+            <input type="text" id="edit-hero-greeting" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory font-arabic text-base">
+          </div>
+          <div>
+            <label class="block font-semibold text-emeraldDark mb-1">Teks Ajakan Undangan</label>
+            <textarea id="edit-hero-invitation" rows="2" class="w-full px-3 py-2 rounded-lg border border-gold/50 bg-ivory"></textarea>
           </div>
         </div>
         <div class="bg-ivory/80 p-4 rounded-2xl border border-gold/30 space-y-3">
@@ -1108,6 +1126,8 @@
       heroSubtitle: "Pondok Pesantren Miftahul Huda",
       heroArabic: "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",
       heroQuote: "\"Sebaik-baik kalian adalah orang yang mempelajari Al-Qur'an dan mengajarkannya.\" (HR. Bukhari)",
+      heroGreeting: "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ",
+      heroInvitation: "Dengan memohon rahmat dan ridha Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada prosesi Wisuda Akbar para penghafal Al-Qur'an. Kehadiran dan doa Bapak/Ibu/Saudara/i merupakan kebahagiaan serta kehormatan bagi keluarga besar pesantren dan para wisudawan.",
       countdownTarget: "2026-12-27T08:00",
       musicUrl: DEFAULT_MUSIC_URL,
       gasUrl: DEFAULT_GAS_URL,
@@ -1148,6 +1168,8 @@
         'edit-hero-subtitle': 'heroSubtitle',
         'edit-hero-arabic': 'heroArabic',
         'edit-hero-quote': 'heroQuote',
+        'edit-hero-greeting': 'heroGreeting',
+        'edit-hero-invitation': 'heroInvitation',
         'edit-countdown-target': 'countdownTarget',
         'edit-gas-url': 'gasUrl',
         'edit-date-text': 'dateText',
@@ -1331,6 +1353,10 @@
       document.getElementById('view-hero-subtitle').textContent = eventConfig.heroSubtitle;
       document.getElementById('view-hero-arabic').textContent = eventConfig.heroArabic;
       document.getElementById('view-hero-quote').textContent = eventConfig.heroQuote;
+      const greetingEl = document.getElementById('view-hero-greeting');
+      if (greetingEl) greetingEl.textContent = eventConfig.heroGreeting || defaultEventConfig.heroGreeting;
+      const invitationEl = document.getElementById('view-hero-invitation');
+      if (invitationEl) invitationEl.textContent = eventConfig.heroInvitation || defaultEventConfig.heroInvitation;
 
       document.getElementById('view-date-text').textContent = eventConfig.dateText;
       document.getElementById('view-time-text').textContent = eventConfig.timeText;
@@ -1465,6 +1491,12 @@
       document.getElementById('edit-hero-subtitle').value = eventConfig.heroSubtitle;
       document.getElementById('edit-hero-arabic').value = eventConfig.heroArabic;
       document.getElementById('edit-hero-quote').value = eventConfig.heroQuote;
+      if (document.getElementById('edit-hero-greeting')) {
+        document.getElementById('edit-hero-greeting').value = eventConfig.heroGreeting || defaultEventConfig.heroGreeting;
+      }
+      if (document.getElementById('edit-hero-invitation')) {
+        document.getElementById('edit-hero-invitation').value = eventConfig.heroInvitation || defaultEventConfig.heroInvitation;
+      }
       document.getElementById('edit-countdown-target').value = eventConfig.countdownTarget || "2026-12-27T08:00";
       const activeMusic = eventConfig.musicUrl || DEFAULT_MUSIC_URL;
       document.getElementById('edit-music-url').value = activeMusic.startsWith("data:")
@@ -1738,6 +1770,8 @@
         heroSubtitle: document.getElementById('edit-hero-subtitle').value.trim() || defaultEventConfig.heroSubtitle,
         heroArabic: document.getElementById('edit-hero-arabic').value.trim() || defaultEventConfig.heroArabic,
         heroQuote: document.getElementById('edit-hero-quote').value.trim() || defaultEventConfig.heroQuote,
+        heroGreeting: (document.getElementById('edit-hero-greeting')?.value ?? "").trim() || defaultEventConfig.heroGreeting,
+        heroInvitation: (document.getElementById('edit-hero-invitation')?.value ?? "").trim() || defaultEventConfig.heroInvitation,
         countdownTarget: document.getElementById('edit-countdown-target').value || defaultEventConfig.countdownTarget,
         musicUrl: (document.getElementById('edit-music-url').value.trim().startsWith('[Musik Unggahan')
           ? (eventConfig.musicUrl || DEFAULT_MUSIC_URL)
